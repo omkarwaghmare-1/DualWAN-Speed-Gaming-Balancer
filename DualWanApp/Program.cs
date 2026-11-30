@@ -134,6 +134,7 @@ namespace DualWanBalancer
             _mainForm.ApplyOsMetricsRequested += OnApplyOsMetrics;
             _mainForm.ApplyTcpTweaksRequested += OnApplyTcpTweaks;
             _mainForm.RevertTcpTweaksRequested += OnRevertTcpTweaks;
+            _mainForm.FixWifiStabilityRequested += OnFixWifiStability;
             _mainForm.ExitAppRequested += ExitGracefully;
 
             _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\DualWanBalancer_ShowUI_Event");
@@ -320,6 +321,18 @@ namespace DualWanBalancer
                 _mainForm,
                 msg,
                 "Revert Windows Tweaks",
+                MessageBoxButtons.OK,
+                ok ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+        }
+
+        private void OnFixWifiStability()
+        {
+            string msg;
+            bool ok = NetworkOptimizer.ApplyWifiStabilityFixes(_lastSnapshot, out msg);
+            MessageBox.Show(
+                _mainForm,
+                msg,
+                "Wi-Fi Scan & Stability Fix",
                 MessageBoxButtons.OK,
                 ok ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
         }

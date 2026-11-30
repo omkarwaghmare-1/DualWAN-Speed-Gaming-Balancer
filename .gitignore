@@ -9,6 +9,7 @@ DualWanApp/bin/
 dual-wan-backup.json
 config.json
 tcp-tweaks-backup.json
+wifi-stability-backup.json
 
 # Editors & OS artifacts
 .vs/

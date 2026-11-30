@@ -99,6 +99,62 @@ namespace DualWanBalancer
             return RunElevatedScript(ps.ToString(), "Reverted Windows TCP & Multimedia throttling tweaks to defaults.", out message);
         }
 
+        private static string GetWifiBackupFilePath()
+        {
+            return Path.Combine(AppConfig.GetConfigDirectory(), "wifi-stability-backup.json");
+        }
+
+        public static bool ApplyWifiStabilityFixes(DualWanSnapshot snap, out string message)
+        {
+            if (snap == null || snap.Wifi == null || string.IsNullOrEmpty(snap.Wifi.Id))
+            {
+                message = "No physical Wi-Fi adapter detected.";
+                return false;
+            }
+
+            string wifiId = snap.Wifi.Id.Replace("'", "''");
+            string wifiName = snap.Wifi.Name.Replace("'", "''");
+            string wifiDesc = (snap.Wifi.Description ?? "").Replace("'", "''");
+            string backupPath = GetWifiBackupFilePath().Replace("'", "''");
+
+            StringBuilder ps = new StringBuilder();
+            ps.AppendLine("$ErrorActionPreference = 'Stop'");
+            ps.AppendLine("$backupPath = '" + backupPath + "'");
+            ps.AppendLine("$dir = Split-Path -Parent $backupPath; if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }");
+            ps.AppendLine("$wcmPolicyPath = 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WcmSvc\\GroupPolicy'");
+            ps.AppendLine("$classBase = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Class\\{4d36e972-e325-11ce-bfc1-08002be10318}'");
+            ps.AppendLine("$driverRegPath = $null");
+            ps.AppendLine("Get-ChildItem -Path $classBase -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^\\d{4}$' } | ForEach-Object { $p = Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue; if ($p.NetCfgInstanceId -eq '" + wifiId + "') { $driverRegPath = $_.PSPath } }");
+
+            ps.AppendLine("if (-not (Test-Path $backupPath)) {");
+            ps.AppendLine("  $wcmExisting = Get-ItemProperty -Path $wcmPolicyPath -ErrorAction SilentlyContinue");
+            ps.AppendLine("  $hadWcm = $null -ne $wcmExisting -and $null -ne $wcmExisting.fMinimizeConnections");
+            ps.AppendLine("  $drv = if ($driverRegPath) { Get-ItemProperty -Path $driverRegPath -ErrorAction SilentlyContinue } else { $null }");
+            ps.AppendLine("  @{ Timestamp=(Get-Date).ToString('o'); AdapterName='" + wifiName + "'; HadWcmMinimize=$hadWcm; WcmMinimizeValue=$(if ($hadWcm) { [int]$wcmExisting.fMinimizeConnections } else { $null }); DriverProps=@{ PnPCapabilities=$(if ($drv -and $null -ne $drv.PnPCapabilities){[int]$drv.PnPCapabilities}else{$null}); EnableUsbSS=$(if ($drv -and $null -ne $drv.EnableUsbSS){[int]$drv.EnableUsbSS}else{$null}); bFwCtrlLPS=$(if ($drv -and $null -ne $drv.bFwCtrlLPS){[int]$drv.bFwCtrlLPS}else{$null}) } } | ConvertTo-Json -Depth 4 | Set-Content -Path $backupPath -Encoding UTF8");
+            ps.AppendLine("}");
+
+            ps.AppendLine("if (-not (Test-Path $wcmPolicyPath)) { New-Item -Path $wcmPolicyPath -Force | Out-Null }");
+            ps.AppendLine("Set-ItemProperty -Path $wcmPolicyPath -Name 'fMinimizeConnections' -Value 0 -Type DWord");
+            ps.AppendLine("if ($driverRegPath) {");
+            ps.AppendLine("  $cur = Get-ItemProperty -Path $driverRegPath -ErrorAction SilentlyContinue");
+            ps.AppendLine("  Set-ItemProperty -Path $driverRegPath -Name 'PnPCapabilities' -Value 24 -Type DWord");
+            ps.AppendLine("  if ($null -ne $cur.EnableUsbSS -or '" + wifiDesc + "' -match 'USB|Realtek|8821') { Set-ItemProperty -Path $driverRegPath -Name 'EnableUsbSS' -Value 0 -Type DWord }");
+            ps.AppendLine("  if ($null -ne $cur.bFwCtrlLPS -or '" + wifiDesc + "' -match 'Realtek|8821') { Set-ItemProperty -Path $driverRegPath -Name 'bFwCtrlLPS' -Value 0 -Type DWord }");
+            ps.AppendLine("  if ($null -ne $cur.SoftwareRadioOff) { Set-ItemProperty -Path $driverRegPath -Name 'SoftwareRadioOff' -Value 0 -Type DWord }");
+            ps.AppendLine("  if ($null -ne $cur.RFOff) { Set-ItemProperty -Path $driverRegPath -Name 'RFOff' -Value 0 -Type DWord }");
+            ps.AppendLine("}");
+            ps.AppendLine("powercfg /setacvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0 | Out-Null");
+            ps.AppendLine("powercfg /setdcvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0 | Out-Null");
+            ps.AppendLine("powercfg /setactive SCHEME_CURRENT | Out-Null");
+            ps.AppendLine("foreach ($s in @('WlanSvc','WcmSvc')) { Set-Service -Name $s -StartupType Automatic -ErrorAction SilentlyContinue; if ((Get-Service $s).Status -ne 'Running') { Start-Service $s -ErrorAction SilentlyContinue } }");
+            ps.AppendLine("Restart-NetAdapter -Name '" + wifiName + "' -ErrorAction SilentlyContinue");
+
+            return RunElevatedScript(
+                ps.ToString(),
+                "Applied Wi-Fi scan & stability fixes (fMinimizeConnections=0, PnPCapabilities=24, EnableUsbSS=0, bFwCtrlLPS=0, USB Suspend off) and restarted Wi-Fi.",
+                out message);
+        }
+
         private static List<string> CollectAdapterGuids(DualWanSnapshot snap)
         {
             List<string> guids = new List<string>();

@@ -183,6 +183,9 @@ powershell -ExecutionPolicy Bypass -File .\dual-wan-manager.ps1 -Mode EqualMetri
 
 # Restore original metrics & disable local proxy
 powershell -ExecutionPolicy Bypass -File .\dual-wan-manager.ps1 -Mode Restore
+
+# Fix Windows USB Wi-Fi auto-scan / auto-connect dropouts (Administrator)
+powershell -ExecutionPolicy Bypass -File .\fix-wifi-stability.ps1
 ```
 
 Or run the Node.js proxy standalone:
@@ -195,6 +198,7 @@ node dual-wan-proxy.js --uplinks Ethernet=192.168.0.10:1,Wi-Fi=192.168.1.20:2 --
 
 ## Troubleshooting
 
+- **Wi-Fi not auto-scanning or disconnecting while Ethernet is plugged in:** Click **`Fix Wi-Fi Scan & Dropouts (Admin)`** on the **Game Boost, Ping & Stability** tab (or run `.\fix-wifi-stability.ps1` as Administrator) to set `WcmSvc\fMinimizeConnections=0`, disable USB Selective Suspend (`EnableUsbSS=0`, `PnPCapabilities=24`), and restart the Wi-Fi adapter. On Windows 11 24H2, also ensure **Settings → Privacy & security → Location** is enabled if scan APIs require location permission.
 - **Ports `8080`/`1080` already in use:** `DualWanBalancer.exe` automatically scans `8081..8090` (and `1081..1090`) and updates the Windows System Proxy to the bound port automatically.
 - **Game stayed on Wi-Fi after switching modes:** Verify `Direct / Game OS Route` shows `Ethernet` (run `Apply OS Metrics (Admin)` once), and restart or reconnect the game so its sockets reopen on the Ethernet interface.
 - **Proxy didn't clean up after an unexpected power loss:** On next launch, `DualWanBalancer.exe` checks `ProxyDirty` in `%AppData%\DualWanBalancer\config.json` and restores your original Windows proxy settings cleanly.

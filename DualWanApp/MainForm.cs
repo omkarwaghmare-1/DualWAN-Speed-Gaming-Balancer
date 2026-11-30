@@ -59,6 +59,7 @@ namespace DualWanBalancer
         public event Action ApplyOsMetricsRequested;
         public event Action ApplyTcpTweaksRequested;
         public event Action RevertTcpTweaksRequested;
+        public event Action FixWifiStabilityRequested;
         public event Action ExitAppRequested;
 
         public MainForm(AppConfig config)
@@ -472,14 +473,22 @@ namespace DualWanBalancer
             lblTweak.Location = new Point(14, 10);
             tweakCard.Controls.Add(lblTweak);
 
-            Button btnApplyTweaks = CreateSmallButton("Apply Low-Latency Tweaks (Admin)", new Point(14, 34), new Size(240, 28));
+            Button btnApplyTweaks = CreateSmallButton("Apply Low-Latency Tweaks (Admin)", new Point(14, 34), new Size(228, 28));
+            btnApplyTweaks.UseMnemonic = false;
             btnApplyTweaks.BackColor = Color.FromArgb(6, 95, 70);
             btnApplyTweaks.Click += delegate { if (ApplyTcpTweaksRequested != null) ApplyTcpTweaksRequested(); };
             tweakCard.Controls.Add(btnApplyTweaks);
 
-            Button btnRevertTweaks = CreateSmallButton("Revert Windows Tweaks (Admin)", new Point(266, 34), new Size(220, 28));
+            Button btnRevertTweaks = CreateSmallButton("Revert Windows Tweaks (Admin)", new Point(250, 34), new Size(212, 28));
+            btnRevertTweaks.UseMnemonic = false;
             btnRevertTweaks.Click += delegate { if (RevertTcpTweaksRequested != null) RevertTcpTweaksRequested(); };
             tweakCard.Controls.Add(btnRevertTweaks);
+
+            Button btnFixWifi = CreateSmallButton("Fix Wi-Fi Scan & Dropouts (Admin)", new Point(470, 34), new Size(230, 28));
+            btnFixWifi.UseMnemonic = false;
+            btnFixWifi.BackColor = Color.FromArgb(30, 58, 138);
+            btnFixWifi.Click += delegate { if (FixWifiStabilityRequested != null) FixWifiStabilityRequested(); };
+            tweakCard.Controls.Add(btnFixWifi);
 
             PopulateRunningApps();
         }
