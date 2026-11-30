@@ -26,9 +26,11 @@ jobs:
       - name: Run Assembly & PowerShell Sanity Checks
         shell: powershell
         run: |
-          $errors = $null
-          [void][System.Management.Automation.Language.Parser]::ParseFile('.\dual-wan-manager.ps1', [ref]$null, [ref]$errors)
-          if ($errors) { $errors; exit 1 }
+          foreach ($psFile in @('.\dual-wan-manager.ps1', '.\fix-wifi-stability.ps1')) {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $psFile).Path, [ref]$null, [ref]$errors)
+            if ($errors) { $errors; exit 1 }
+          }
 
           $vi = [System.Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path '.\DualWanApp\bin\DualWanBalancer.exe').Path)
           if ($vi.CompanyName -ne 'Omkar Waghmare') { throw "Unexpected CompanyName: $($vi.CompanyName)" }
@@ -62,5 +64,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: DualWanApp/bin/DualWanBalancer.exe
+          files: |
+            DualWanApp/bin/DualWanBalancer.exe
+            fix-wifi-stability.ps1
+            dual-wan-manager.ps1
+            dual-wan-proxy.js
           generate_release_notes: true

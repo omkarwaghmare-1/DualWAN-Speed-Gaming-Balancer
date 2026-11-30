@@ -103,7 +103,7 @@
 │   ├── LatencyMonitor.cs       # Source-bound ICMP (IcmpSendEcho2Ex) + TCP:443 RTT probes
 │   ├── MainForm.cs             # Tabbed dark-mode Dashboard & Game Boost UI
 │   ├── NetworkDiscovery.cs     # Adapter stats, GetBestInterface, Startup & Proxy registry
-│   ├── NetworkOptimizer.cs     # Reversible Nagle / NetworkThrottlingIndex tweaks
+│   ├── NetworkOptimizer.cs     # Reversible Nagle / throttling & Wi-Fi stability tweaks
 │   ├── Program.cs              # Single-instance coordinator, TrayIcon & Game Mode engine
 │   ├── SpeedBarForm.cs         # Floating bottom-right live speed & ping bar
 │   └── build.ps1               # Compiles DualWanBalancer.exe via built-in csc.exe
@@ -112,6 +112,7 @@
 │   └── index.html              # GitHub Pages landing UI
 ├── dual-wan-manager.ps1        # PowerShell CLI status, metrics & proxy launcher
 ├── dual-wan-proxy.js           # Standalone zero-dependency Node.js proxy
+├── fix-wifi-stability.ps1      # Admin fixer for USB Wi-Fi scan & disconnect issues
 ├── .github/
 │   ├── ISSUE_TEMPLATE/         # Bug report & feature request templates
 │   └── workflows/build.yml     # GitHub Actions CI build, artifact & release workflow
